@@ -1,26 +1,30 @@
 ﻿using System.Threading.Channels;
-
-namespace LostFoundPetReporter.API.Services.BackgroundServices
+using LostFoundPetReporter.Services;
+namespace LostFoundPetReporter.Services.BackgroundServices
 {
+    public sealed record ExtFileQueueItem(Report Report, ICollection<string> Base64Files);
+
+    public interface IExtFileQueue
+    {
+        ValueTask QueueForExtFileAsync(Report report, ICollection<string> Base64Files, CancellationToken cancellationToken);
+
+        ValueTask<ExtFileQueueItem> DequeueAsync(CancellationToken cancellationToken);
+
+    }
+
 
     public class ExtFileQueue : IExtFileQueue
     {
-        private readonly Channel<ExtFileTask> _queue = Channel.CreateUnbounded<ExtFileTask>();
+        private readonly Channel<ExtFileQueueItem> _queue = Channel.CreateUnbounded<ExtFileQueueItem>();
 
-        public ValueTask QueueForExtFileAsync(
-            int reportId,
-            ReportType type,
-            List<string> pictureBase64List)
+
+        public ValueTask QueueForExtFileAsync(Report report, ICollection<string> base64Files, CancellationToken cancellationToken = default)
         {
-            return _queue.Writer.WriteAsync(
-                new ExtFileTask(
-                    reportId,
-                    type,
-                    pictureBase64List));
+            var item = new ExtFileQueueItem(report, base64Files ?? Array.Empty<string>());
+            return _queue.Writer.WriteAsync(item, cancellationToken);
         }
 
-        public ValueTask<ExtFileTask> DequeueAsync(
-            CancellationToken cancellationToken)
+        public ValueTask<ExtFileQueueItem> DequeueAsync(CancellationToken cancellationToken)
         {
             return _queue.Reader.ReadAsync(cancellationToken);
         }

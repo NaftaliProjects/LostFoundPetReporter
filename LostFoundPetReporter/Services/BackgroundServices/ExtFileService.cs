@@ -1,102 +1,53 @@
-﻿using LostFoundPetReporter.CoreDb.Models;
-using LostFoundPetReporter.CoreDb.ReposInterfaces;
+﻿using LostFoundPetReporter.API.Services.BackgroundServices;
+using LostFoundPetReporter.CoreDb.Models;
 
-namespace LostFoundPetReporter.API.Services.BackgroundServices
+
+namespace LostFoundPetReporter.Services.BackgroundServices
 {
+    public interface IExtFileService
+    {
+        Task ProcessFilesAsync(Report report, CancellationToken cancellationToken = default);
+    }
+
     public class ExtFileService : IExtFileService
     {
         private readonly IFileStorageService _fileStorage;
-        private readonly IFoundReportRepo _foundRepo;
-        private readonly ILostReportRepo _lostRepo;
+        private readonly IReportService _reports;
 
-        public ExtFileService(
-            IFileStorageService fileStorage,
-            IFoundReportRepo foundRepo,
-            ILostReportRepo lostRepo)
+
+        public ExtFileService(IFileStorageService fileStorage, ReportService reports)  
         {
             _fileStorage = fileStorage;
-            _foundRepo = foundRepo;
-            _lostRepo = lostRepo;
+            _reports = reports;
         }
 
-        public async Task ProcessFilesAsync(
-            int reportId,
-            ReportType type,
-            List<string> pictureBase64List,
-            CancellationToken cancellationToken = default)
+        
+
+        public async Task ProcessFilesAsync(Report report, ICollection<string> Base64Files, CancellationToken ct)    
         {
-            if (type == ReportType.Found)
+
+            string[] base64FilesArr = Base64Files.ToArray();
+
+            int counter = 1;
+            foreach (string file in base64FilesArr)
             {
-                await ProcessFilesAsync(
-                    reportId,
-                    pictureBase64List,
-                    _foundRepo,
-                    type,
-                    cancellationToken);
-            }
-            else
-            {
-                await ProcessFilesAsync(
-                    reportId,
-                    pictureBase64List,
-                    _lostRepo,
-                    type,
-                    cancellationToken);
-            }
-        }
-
-        private async Task ProcessFilesAsync<TReport>(
-            int reportId,
-            List<string> pictureBase64List,
-            IBaseRepo<TReport> repo,
-            ReportType type,
-            CancellationToken cancellationToken)
-            where TReport : BaseModel
-        {
-            var entity = repo.Find(reportId);
-
-            if (entity == null)
-                return;
-
-            for (int i = 0; i < pictureBase64List.Count; i++)
-            {
-                string fileName =
-                    $"report{DateTime.Now:ddMMyyHHmmss}_{i}.jpg";
-
-                var storedFile = await _fileStorage.SaveBase64Async(
-                    pictureBase64List[i],
-                    fileName,
-                    cancellationToken);
-
-                if (type == ReportType.Found)
+                string fileName = $"report{DateTime.Now:ddMMyyHHmmss}_{counter}.jpg";
+                var storedFile = await _fileStorage.SaveBase64Async(file, fileName, ct);
+                var extfile = new ExtFile
                 {
-                    var foundReport = (Report)(object)entity;
+                    Id = 0,
+                    ReportNavigation = report,
+                    FilePath = storedFile.FilePath,
+                    FileName = storedFile.FileName,
+                    Description = storedFile.FileType
+                };
 
-                    foundReport.ReportExtFilesNevigation.Add(
-                        new ExtFile
-                        {
-                            ReportId = reportId,
-                            FilePath = storedFile.FilePath,
-                            FileName = storedFile.FileName,
-                            Description = storedFile.FileType
-                        });
-                }
-                else
-                {
-                    var lostReport = (Report)(object)entity;
+                _reports.AddExtFile(extfile, ct);
 
-                    lostReport.ReportExtFilesNevigation.Add(
-                        new ExtFile
-                        {
-                            ReportId = reportId,
-                            FilePath = storedFile.FilePath,
-                            FileName = storedFile.FileName,
-                            Description = storedFile.FileType
-                        });
-                }
+                counter++;
             }
 
-            repo.SaveChanges();
+           
         }
     }
 }

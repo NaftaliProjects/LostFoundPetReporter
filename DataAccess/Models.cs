@@ -23,7 +23,7 @@ namespace LostFoundPetReporter.CoreDb.Models
         required public KeyType Id { get; set; }
         required public string Token { get; set; }
         public DevicePlatform Platform { get; set; }
-        required public DateTime LastUpdated { get; set; } = DateTime.UtcNow;
+        public DateTime LastUpdated { get; set; } = DateTime.UtcNow;
         required public User UserNavigation { get; set; }
     }
 
@@ -79,8 +79,7 @@ namespace LostFoundPetReporter.CoreDb.Models
         public Coordinate? Coordinate { get; set; } = null;
         public ICollection<ExtFile>? ExtFilesNavigation { get; set; } = [];
         public IDictionary<string, string>? AnimalDescriptions { get; set; } = null;
-        public ICollection<LostFoundMatch> MatchesAsLost { get; set; } = [];
-        public ICollection<LostFoundMatch> MatchesAsFound { get; set; } = [];
+        public ICollection<LostFoundMatch> MatchesReports { get; set; } = [];
 
 
 
@@ -112,8 +111,8 @@ namespace LostFoundPetReporter.CoreDb.Models
         /// </summary>
         public string MatchReason { get; set; } = "";
 
-        public Report LostReportNavigation { get; set; } = null!;
-        public Report FoundReportNavigation { get; set; } = null!;
+        public Report ReportNavigation { get; set; } = null!;
+        public Report SecondReportNavigation { get; set; } = null!;
 
     }
 

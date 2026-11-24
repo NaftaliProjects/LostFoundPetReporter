@@ -1,47 +1,48 @@
-﻿using LostFoundPetReporter.API.DTO;
+﻿
 using LostFoundPetReporter.API.Services.API;
 using LostFoundPetReporter.API.Services.BackgroundServices;
 using LostFoundPetReporter.CoreDb.Models;
-using LostFoundPetReporter.CoreDb.Repos;
-using LostFoundPetReporter.CoreDb.ReposInterfaces;
+using LostFoundPetReporter.Services;
+
 
 
 
 
 namespace LostFoundPetReporter.API.Controllers
 {
-    public class FoundReportController : BaseCrudController<Report, ReportDto, CreateFoundReportDto>
+    public class ReportController : ControllerBase
     {
-        private readonly IMatchingQueue _matchingQueue;
-        private readonly IExtFileQueue _extFileQueue;
-
-        private readonly IAnimalDescriptionService _animalDescriptionService;
+        
+        private readonly IReportService _reports;
 
        
-        public FoundReportController(IFoundReportRepo repo, IMatchingQueue matchingQueue, IExtFileQueue extFileQueue , IAnimalDescriptionService animalDescriptionService) : base(repo)
+        public ReportController(IReportService reports, IMatchingQueue matchingQueue, IExtFileQueue extFileQueue , IAnimalDescriptionService animalDescriptionService) : base(repo)
         {
             _extFileQueue = extFileQueue;
             _matchingQueue = matchingQueue;
             _animalDescriptionService = animalDescriptionService;
+            _reports = reports;
         }
 
 
         [ApiVersion("1.0")]
         [HttpPost]
-        public override ActionResult<ReportDto> AddOne(CreateFoundReportDto createDto)
+        public async Task<ActionResult<ReportResponse>> AddFoundReport(ReportRequest req, CancellationToken ct)
         {
-            var actionResult = base.AddOne(createDto);
+            var AddResult = _reports.AddReport(req);
 
-            if (actionResult.Result is CreatedAtActionResult createdResult && createdResult.Value is ReportDto createdDto)
-
+            if (AddResult.Succeed)
             {
-                _matchingQueue.QueueForMatchingAsync(createdDto.Id.Value, ReportType.Found);
-
-                _extFileQueue.QueueForExtFileAsync(createdDto.Id.Value, ReportType.Found, createDto.PictureBase64List ?? new List<string>());
-
+                _matchingQueue.QueueForMatchingAsync(AddResult.Value);
+                _extFileQueue.QueueForExtFileAsync(AddResult.Value);
+                return Ok(new { Message = "Report has been added successfully." });
+            }
+            else
+            {
+                return 
             }
 
-            return actionResult;
+            
         }
 
 

@@ -112,15 +112,15 @@ namespace LostFoundPetReporter.CoreDb
                 entity.Property(m => m.MatchReason).HasMaxLength(1000);
                 
 
-                entity.HasOne(m => m.LostReportNavigation)
-                      .WithMany(r => r.MatchesAsLost)
-                      .HasForeignKey("LostReportId")
+                entity.HasOne(m => m.FoundReportNavigation)
+                      .WithMany(r => r.MatchesReports)
+                      .HasForeignKey("FoundReportId")
                       .IsRequired()
                       .OnDelete(DeleteBehavior.Restrict);
 
-                entity.HasOne(m => m.FoundReportNavigation)
-                      .WithMany(r => r.MatchesAsFound)
-                      .HasForeignKey("FoundReportId")
+                entity.HasOne(m => m.LostReportNavigation)
+                      .WithMany(r => r.MatchesReports)
+                      .HasForeignKey("LostReportId")
                       .IsRequired()
                       .OnDelete(DeleteBehavior.Restrict);
 
@@ -128,6 +128,7 @@ namespace LostFoundPetReporter.CoreDb
             });
         }
 
+        /*
         //remove a deleted report's matches.
         public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         {
@@ -148,6 +149,7 @@ namespace LostFoundPetReporter.CoreDb
 
             return await base.SaveChangesAsync(cancellationToken);
         }
+        */
     }
 
     public class PetReporterContextFactory : IDesignTimeDbContextFactory<PetReporterContext>

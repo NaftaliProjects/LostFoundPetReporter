@@ -111,8 +111,8 @@ namespace LostFoundPetReporter.CoreDb.Models
         /// </summary>
         public string MatchReason { get; set; } = "";
 
-        public Report ReportNavigation { get; set; } = null!;
-        public Report SecondReportNavigation { get; set; } = null!;
+        public Report LostReportNavigation { get; set; } = null!;
+        public Report FoundReportNavigation{ get; set; } = null!;
 
     }
 

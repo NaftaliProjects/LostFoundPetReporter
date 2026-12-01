@@ -1,34 +1,28 @@
-﻿using LostFoundPetReporter.API.DTO;
-using LostFoundPetReporter.API.Services.API;
+﻿
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 
 namespace LostFoundPetReporter.Services.API
 {
+    public interface IAnimalDescriptionService
+    {
+        Task<ServiceResult<IDictionary<string, string>>> ImageToAnimalDescriptionAsync(ICollection<string> pictureBase64List, CancellationToken ct = default);
+    }
+
     public class AnimalDescriptionService : IAnimalDescriptionService
     {
         private readonly HttpClient _httpClient;
         private readonly IConfiguration _configuration;
 
-        public AnimalDescriptionService(
-            HttpClient httpClient,
-            IConfiguration configuration)
+        public AnimalDescriptionService(HttpClient httpClient, IConfiguration configuration)
         {
             _httpClient = httpClient;
             _configuration = configuration;
         }
 
-        public async Task<AnimalDescriptionDto> ImageToAnimalDescriptionAsync(
-            List<string> pictureBase64List,
-            CancellationToken cancellationToken = default)
-        {
-            
-            if (pictureBase64List == null || pictureBase64List.Count == 0)
-            {
-                throw new ArgumentException("At least one image is required.", nameof(pictureBase64List));
-            }
-
+        public async Task<ServiceResult<IDictionary<string, string>>> ImageToAnimalDescriptionAsync(ICollection<string> pictureBase64List, CancellationToken ct = default)
+        {           
             var apiKey = _configuration["Gemini:ApiKey"];
 
             if (string.IsNullOrWhiteSpace(apiKey))
@@ -152,12 +146,10 @@ namespace LostFoundPetReporter.Services.API
                 Encoding.UTF8,
                 "application/json");
 
-            using var response = await _httpClient.SendAsync(
-                request,
-                cancellationToken);
+            using var response = await _httpClient.SendAsync(request, ct);
 
-            var responseBody = await response.Content.ReadAsStringAsync(
-                cancellationToken);
+            var responseBody = await response.Content.ReadAsStringAsync(ct);
+
 
             if (!response.IsSuccessStatusCode)
             {
@@ -195,7 +187,7 @@ namespace LostFoundPetReporter.Services.API
 
             // Convert Gemini JSON into our DTO
             var animalDescription =
-                JsonSerializer.Deserialize<AnimalDescriptionDto>(
+                JsonSerializer.Deserialize<IDictionary<string,string>>(
                     cleanJson,
                     new JsonSerializerOptions
                     {
@@ -208,7 +200,7 @@ namespace LostFoundPetReporter.Services.API
                     "Failed to deserialize Gemini response.");
             }
 
-            return animalDescription;
+            return new(animalDescription,ServiceError.None);
         }
 
         private static string RemoveBase64Prefix(string base64)

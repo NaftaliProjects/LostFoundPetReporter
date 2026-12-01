@@ -3,7 +3,7 @@ using FirebaseAdmin.Messaging;
 using LostFoundPetReporter.CoreDb.Models;
 using LostFoundPetReporter.Services;
 
-namespace LostFoundPetReporter.API.Services.Notification
+namespace LostFoundPetReporter.Services.Notification
 {
     public interface IPushNotificationService
     {
@@ -19,7 +19,7 @@ namespace LostFoundPetReporter.API.Services.Notification
             _users = users;
         }
 
-        public async Task endMatchNotificationAsync(ICollection<ICollection<UserDevice>> userDevices, CancellationToken cancellationToken = default)
+        public async Task SendMatchNotificationAsync(ICollection<ICollection<UserDevice>> userDevices, CancellationToken cancellationToken = default)
         {
             
 

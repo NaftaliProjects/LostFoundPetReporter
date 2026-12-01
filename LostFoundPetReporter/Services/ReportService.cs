@@ -1,75 +1,118 @@
 ﻿
-using LostFoundPetReporter.API.Services;
-using LostFoundPetReporter.API.Services.API;
-using LostFoundPetReporter.API.Services.Authentication;
-using LostFoundPetReporter.API.Services.BackgroundServices;
+
+using LostFoundPetReporter.Services.API;
 using LostFoundPetReporter.Services.BackgroundServices;
-using Microsoft.AspNetCore.Identity;
+
+
 
 
 namespace LostFoundPetReporter.Services
 {
 
-    public record ReportDto(string UserName, ReportType Type, Coordinate? Coordinate, ICollection<string> Base64Files, IDictionary<string, string>? AnimalDescriptions);
-
-
     public interface IReportService
     {
-        Task<ServiceResult<ReportDto>> AddReport(ReportDto req, CancellationToken ct);
+        Task<ServiceResult<Report>> AddReport(Report report, CancellationToken ct);
         Task<ServiceResult<bool>> AddExtFile(ExtFile file, CancellationToken ct);
+        Task<ServiceResult<Report[]>> GetReports(int? ReportId, string? Username,bool? FullMetadata, CancellationToken ct);
+        Task<ServiceResult<Report[]>> DeleteReports(int ReportId, string Username, ReportType Type, CancellationToken ct);
     }
-
+    //1116197
+    //
     public class ReportService : IReportService
     {
-        
-
         private readonly PetReporterContext _db;
         private readonly IMatchingQueue _matchingQueue;
-        private readonly IExtFileQueue _extFileQueue;
         private readonly IAnimalDescriptionService _animalDescriptionService;
 
-        public ReportService(PetReporterContext db, IMatchingQueue matchingQueue, IExtFileQueue extFileQueue, IAnimalDescriptionService animalDescriptionService)
+        public ReportService(PetReporterContext db, IMatchingQueue matchingQueue,  IAnimalDescriptionService animalDescriptionService)
         {
-            _db = db; _matchingQueue = matchingQueue; _extFileQueue = extFileQueue; _animalDescriptionService = animalDescriptionService;
+            _db = db; _matchingQueue = matchingQueue; 
+            _animalDescriptionService = animalDescriptionService;
         }
 
-        public async Task<ServiceResult<ReportDto>> AddReport(ReportDto req, CancellationToken ct)
-        {
-            //Get an instance of reporter user
-            var reporterUser = await _db.Users.Where(u => u.UserName == req.UserName).SingleAsync(ct);
-            
-            //Create a new Report record
-            var newReport = new Report { Id = 0, Type = req.Type, AnimalDescriptions = req.AnimalDescriptions, Coordinate = req.Coordinate , UserNavigation = reporterUser };
-            _db.Reports.Add(newReport);
-            await _db.SaveChangesAsync(ct);
 
-           
-            if (newReport != null)
+        
+       
+
+        public async Task<ServiceResult<Report>> AddReport(Report report, CancellationToken ct)
+        {
+            try
             {
-                //Save The Report ExtFiles using a backRound service 
-                await _extFileQueue.QueueForExtFileAsync(newReport, req.Base64Files, ct);
+                
+                _db.Reports.Add(report);
+                await _db.SaveChangesAsync(ct);
 
                 //Start searching for matches reports and link them using a backRound service
-                await _matchingQueue.QueueForMatchingAsync(newReport);
+                await _matchingQueue.QueueForMatchingAsync(report);
 
-                var dto = await _db.Reports
-                .Where(r => r.Id == newReport.Id)
-                .Select(r => new ReportDto(
-                     r.UserNavigation!.UserName,
-                     r.Type,
-                     r.Coordinate,
-                     null!,
-                     r.AnimalDescriptions
-                 ))
-             .SingleAsync(ct);
-
-                return new(dto, ServiceError.None);
+                return new(report, ServiceError.None);
             }
-            else
+            catch
             {
-                return new(null, ServiceError.NotFound);
+                return new(null, ServiceError.Unknown);
             }
-            
+        }
+
+        public async Task<ServiceResult<int?>> DeleteReports(int ReportId, string Username, ReportType ReportType,  CancellationToken ct)
+        {
+            try
+            {
+                var reportToDelete = await _db.Reports
+                    .Include(r => r.UserNavigation)
+                    .FirstOrDefaultAsync(r => r.Id == ReportId, ct);
+
+                if (reportToDelete == null)
+                    return new(null, ServiceError.NotFound);
+
+                if (reportToDelete.UserNavigation != null && reportToDelete.UserNavigation.UserName != Username)
+                    return new(null, ServiceError.InvalidCredentials);
+
+                await using var tx = await _db.Database.BeginTransactionAsync(ct);
+
+
+                if (ReportType == ReportType.Lost)
+                {
+                    await _db.LostFoundMatches
+                        .Where(m => m.LostReportNavigation.Id == ReportId)
+                        .ExecuteDeleteAsync(ct);
+                }
+
+
+                var deletedRecordsNum = await _db.Reports
+                    .Where(r => r.Id == ReportId)
+                    .ExecuteDeleteAsync(ct);
+
+                await tx.CommitAsync(ct);
+
+                return new(deletedRecordsNum, ServiceError.None);
+            }
+            catch
+            {
+                return new(null, ServiceError.Unknown);
+            }
+        }
+
+
+        public async Task<ServiceResult<Report[]>> GetReports(int? ReportId, string? Username, bool? FullMetadata ,CancellationToken ct)
+        {
+            try
+            {
+                var query = _db.Reports.AsQueryable();
+
+                if (ReportId.HasValue)
+                    query = query.Where(r => r.Id == ReportId.Value);
+
+                if (!string.IsNullOrEmpty(Username))
+                    query = query.Where(r => r.UserNavigation != null && r.UserNavigation.UserName == Username);
+
+                var reports = query.ToArray();
+
+                return new(reports, ServiceError.None);
+            }
+            catch
+            {
+                return new(null, ServiceError.Unknown);
+            }
 
         }
 

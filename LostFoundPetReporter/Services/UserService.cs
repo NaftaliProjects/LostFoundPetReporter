@@ -8,81 +8,72 @@ namespace LostFoundPetReporter.Services
 {
 
 
-    public record UserDto(string UserName, string? Name, string? LastName, string? Email, string? Phone, string? Password);
-    public record DeviceDto(string Token, DevicePlatform Platform, DateTime LastUpdated);
+    
 
 
 
     public interface IUserService
     {
-        Task<ServiceResult<UserDto>> RegisterAsync(UserDto req, CancellationToken ct);
-        Task<ServiceResult<string>> LoginAsync(UserDto req, CancellationToken ct);
-        Task<ServiceResult<UserDto>> GetCurrentUserAsync(string username, CancellationToken ct);
-        Task<ServiceResult<UserDto>> UpdateAsync(string username, UserDto req, CancellationToken ct);
-        Task<ServiceResult<DeviceDto>> RegisterDeviceAsync(string username, DeviceDto req, CancellationToken ct);
+        Task<ServiceResult<User>> RegisterAsync(User user, string password,CancellationToken ct);
+        Task<ServiceResult<User>> LoginAsync(string username, string password, CancellationToken ct);
+        Task<ServiceResult<User>> GetUserAsync(string username, CancellationToken ct);
+        Task<ServiceResult<User>> UpdateAsync(User user, CancellationToken ct);
+        Task<ServiceResult<bool>> DeleteAsync(string username, CancellationToken ct);
+        Task<ServiceResult<UserDevice>> RegisterDeviceAsync(UserDevice device, CancellationToken ct);
     }
 
     public class UserService : IUserService
     {
         private readonly PetReporterContext _db;
-        private readonly IJwtService _jwtService;
+        
         private readonly IPasswordHasher<User> _hasher;
 
-        public UserService(PetReporterContext db, IJwtService jwtService, IPasswordHasher<User> hasher)
+        public UserService(PetReporterContext db, IPasswordHasher<User> hasher)
         {
-            _db = db; _jwtService = jwtService; _hasher = hasher;
+            _db = db;
+            _hasher = hasher;
         }
 
 
 
-        public async Task<ServiceResult<UserDto>> RegisterAsync(UserDto req, CancellationToken ct)
+        public async Task<ServiceResult<User>> RegisterAsync(User user, string password, CancellationToken ct)
         {
+            //check if user email doesnt exist in db 
+            if (await _db.Users.AnyAsync(u => user.Email != null && u.Email == user.Email || user.UserName != null && u.UserName == user.UserName, ct))
+                return new(null, ServiceError.Taken);
 
-            if (await _db.Users.AnyAsync(u => req.Email != null && u.Email == req.Email, ct))
-            {
-                return new(null, ServiceError.EmailTaken);
-            }
+            //hash password 
+            user.HashedPassword = _hasher.HashPassword(user, password);
 
-            var user = new User { UserName = req.UserName, Name = req.Name, LastName = req.LastName, HashedPassword = "", Email = req.Email, Phone = req.Phone };
-            user.HashedPassword = _hasher.HashPassword(user, req.Password!);
-
+            //save new user 
             _db.Users.Add(user);
             await _db.SaveChangesAsync(ct);
 
-            var userDto = await _db.Users
-             .Where(u => u.UserName == req.UserName)
-             .Select(u => new UserDto(
-                 u.UserName,
-                 u.Name,
-                 u.LastName,
-                 u.Email,
-                 u.Phone,
-                 null))
-             .SingleAsync(ct);
-
-            return new(userDto,ServiceError.None);
-
-            
+            return new(user, ServiceError.None);   
         }
 
-        public async Task<ServiceResult<string>> LoginAsync(UserDto req, CancellationToken ct)
+
+
+        public async Task<ServiceResult<User>> LoginAsync(string username , string password, CancellationToken ct)
         {
-            var user = await _db.Users.FirstOrDefaultAsync(u => u.UserName == req.UserName, ct);
+            //get user entity 
+            var user = await _db.Users.FirstOrDefaultAsync(u => u.UserName == username, ct);
 
             if (user is null)
                 return new(null, ServiceError.NotFound);
 
-            var verificationResults = _hasher.VerifyHashedPassword(user, user.HashedPassword, req.Password!);
-
+            //verify password hash 
+            var verificationResults = _hasher.VerifyHashedPassword(user, user.HashedPassword, password);
 
             if (verificationResults == PasswordVerificationResult.Failed)
                 return new(null, ServiceError.InvalidCredentials);
 
-            return new(_jwtService.CreateToken(user.UserName, out var expiresAt));  
+            return new(user, ServiceError.None);
         }
 
-        public async Task<ServiceResult<UserDto>> GetCurrentUserAsync(string username, CancellationToken ct) { 
-      
+
+        public async Task<ServiceResult<User>> GetUserAsync(string username, CancellationToken ct) 
+        {    
             User? currentUser = await _db.Users.AsNoTracking()
                                 .Where(u => u.UserName == username)
                                 .FirstOrDefaultAsync(ct);
@@ -90,78 +81,62 @@ namespace LostFoundPetReporter.Services
             if (currentUser is null)
                 return new(null, ServiceError.NotFound);
 
-            var userDto = await _db.Users
-             .Where(u => u.UserName == username)
-             .Select(u => new UserDto(
-                 u.UserName,
-                 u.Name,
-                 u.LastName,
-                 u.Email,
-                 u.Phone,
-                 null))
-             .SingleAsync(ct);
-
-            return new(userDto, ServiceError.None);
+            return new(currentUser, ServiceError.None);
         }
 
-        public async Task<ServiceResult<UserDto>> UpdateAsync(string username, UserDto req, CancellationToken ct)
+
+
+        public async Task<ServiceResult<User>> UpdateAsync(User user, CancellationToken ct)
         {
-
-            if (await _db.Users.AnyAsync(u => req.Email != null && u.Email == req.Email, ct))
-            {
+            if (await _db.Users.AnyAsync(u => user.Email != null && u.Email == user.Email, ct))
                 return new(null, ServiceError.EmailTaken);
-            }
-
-
-            var rows = await _db.Users.Where(u => u.UserName == username)
+            
+            //Update only user value that is not null or empty string 
+            var rows = await _db.Users.Where(u => u.UserName == user.UserName)
                 .ExecuteUpdateAsync(s => s
-                    .SetProperty(u => u.Name, u => !string.IsNullOrEmpty(req.Name) ? req.Name : u.Name)
-                    .SetProperty(u => u.Email, u => !string.IsNullOrEmpty(req.Email) ? req.Email : u.Email)
-                    .SetProperty(u => u.Phone, u => !string.IsNullOrEmpty(req.Phone) ? req.Phone : u.Phone), ct);
+                    .SetProperty(u => u.Name, u => !string.IsNullOrEmpty(user.Name) ? user.Name : u.Name)
+                    .SetProperty(u => u.Email, u => !string.IsNullOrEmpty(user.Email) ? user.Email : u.Email)
+                    .SetProperty(u => u.Phone, u => !string.IsNullOrEmpty(user.Phone) ? user.Phone : u.Phone), ct);
 
             if (rows == 0)
-            {
                 return new(null, ServiceError.NotFound);
-            }
-
-            var userDto = await _db.Users
-             .Where(u => u.UserName == username)
-             .Select(u => new UserDto(
-                 u.UserName,
-                 u.Name,
-                 u.LastName,
-                 u.Email,
-                 u.Phone,
-                 null))
-             .SingleAsync(ct);
-
-            return new(userDto, ServiceError.None);
-
-
+           
+            return new(user, ServiceError.None);
         }
 
 
-        public async Task<ServiceResult<DeviceDto>> RegisterDeviceAsync(string username, DeviceDto req, CancellationToken ct)
+        public async Task<ServiceResult<bool>> DeleteAsync(string username, CancellationToken ct)
         {
-            var currentuser = _db.Users.FirstOrDefault(u => u.UserName == username);
+            if (!await _db.Users.AnyAsync(u => username != null && u.UserName == username, ct))
+                return new(false, ServiceError.NotFound);
+            
+            var deletedRows = await _db.Users
+                .Where(u => u.UserName == username)
+                .ExecuteDeleteAsync(ct);
 
-            if (currentuser == null)
+            if (deletedRows == 0)
+                return new(false, ServiceError.NotFound);
+            
+            return new(true, ServiceError.None);
+        }
+
+
+
+        public async Task<ServiceResult<UserDevice>> RegisterDeviceAsync(UserDevice device, CancellationToken ct)
+        {
+            var user = device.UserNavigation;
+            if (!await _db.Users.AnyAsync(u => user.UserName != null && u.UserName == user.UserName, ct))
                 return new(null, ServiceError.NotFound);
 
-            var userDevice = new UserDevice {Id = 0, UserNavigation = currentuser, Token = req.Token,Platform = DevicePlatform.Android };
-            _db.UserDevices.Add(userDevice);
+
+            if (await _db.UserDevices.AnyAsync(d => device.Token == d.Token, ct))
+                return new(null, ServiceError.Taken);
+
+            _db.UserDevices.Add(device);
 
             await _db.SaveChangesAsync(ct);
 
-            var deviceDto = await _db.UserDevices
-             .Where(d => d.Token == req.Token)
-             .Select(d => new DeviceDto(
-                 d.Token,
-                 d.Platform,
-                 d.LastUpdated))
-             .SingleAsync(ct);
-
-            return new(deviceDto, ServiceError.None);
+            return new(device, ServiceError.None);
         }
 
 

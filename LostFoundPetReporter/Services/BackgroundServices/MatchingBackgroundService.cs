@@ -1,4 +1,4 @@
-﻿namespace LostFoundPetReporter.API.Services.BackgroundServices
+﻿namespace LostFoundPetReporter.Services.BackgroundServices
 {
     public class MatchingBackgroundService : BackgroundService
     {

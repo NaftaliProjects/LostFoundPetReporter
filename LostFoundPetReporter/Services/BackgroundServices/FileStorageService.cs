@@ -1,6 +1,6 @@
-﻿using static LostFoundPetReporter.API.Services.BackgroundServices.IFileStorageService;
+﻿using static LostFoundPetReporter.Services.BackgroundServices.IFileStorageService;
 
-namespace LostFoundPetReporter.API.Services.BackgroundServices
+namespace LostFoundPetReporter.Services.BackgroundServices
 {
     public interface IFileStorageService
     {

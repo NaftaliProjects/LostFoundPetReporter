@@ -1,11 +1,11 @@
 ﻿
-using LostFoundPetReporter.API.Services.Notification;
+using LostFoundPetReporter.Services.Notification;
 using LostFoundPetReporter.Services;
 using Microsoft.AspNetCore.Http.HttpResults;
 using System.Collections;
 
 
-namespace LostFoundPetReporter.API.Services.BackgroundServices
+namespace LostFoundPetReporter.Services.BackgroundServices
 {
     public class MatchResult
     {

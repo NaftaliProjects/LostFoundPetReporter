@@ -1,27 +1,21 @@
-global using LostFoundPetReporter.API.ApiVersionSupport;
-global using LostFoundPetReporter.API.Controllers.Base;
+
 global using LostFoundPetReporter.CoreDb;
 global using LostFoundPetReporter.CoreDb.Models;
 global using Microsoft.AspNetCore.Mvc;
-global using Microsoft.AspNetCore.Mvc.ApiExplorer;
 global using Microsoft.AspNetCore.Mvc.Versioning;
 global using Microsoft.EntityFrameworkCore;
 global using System.IdentityModel.Tokens.Jwt;
 global using System.Text.Json.Serialization;
 using FirebaseAdmin;
 using Google.Apis.Auth.OAuth2;
-using LostFoundPetReporter.API.Services.API;
-using LostFoundPetReporter.API.Services.Authentication;
-using LostFoundPetReporter.API.Services.BackgroundServices;
-using LostFoundPetReporter.API.Services.Notification;
-using LostFoundPetReporter.Services.UserService;
-
+using LostFoundPetReporter.Services;
+using LostFoundPetReporter.Services.BackgroundServices;
+using LostFoundPetReporter.Services.Notification;
+using LostFoundPetReporter.Services.Authentication;
 using LostFoundPetReporter.Services.API;
-
+using LostFoundPetReporter.ApiVersionSupport;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Builder.Extensions;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Identity.Client.Platforms.Features.DesktopOs.Kerberos;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 
@@ -69,15 +63,14 @@ builder.Services.AddDbContext<PetReporterContext>(options =>
         sqlOptions.EnableRetryOnFailure().CommandTimeout(60))
 );
 builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IReportService, ReportService>();
 
 
 builder.Services.AddSingleton<IMatchingQueue, MatchingQueue>();
 builder.Services.AddHostedService<MatchingBackgroundService>();
 builder.Services.AddScoped<IMatchingService, MatchingService>();
 
-builder.Services.AddSingleton<IExtFileQueue, ExtFileQueue>();
-builder.Services.AddHostedService<ExtFileBackgroundService>();
-builder.Services.AddScoped<IExtFileService, ExtFileService>();
+
 builder.Services.AddScoped<IFileStorageService, FileStorageService>();
 builder.Services.AddScoped<IJwtService, JwtService>();
 

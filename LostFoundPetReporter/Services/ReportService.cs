@@ -14,7 +14,7 @@ namespace LostFoundPetReporter.Services
         Task<ServiceResult<Report>> AddReport(Report report, CancellationToken ct);
         Task<ServiceResult<bool>> AddExtFile(ExtFile file, CancellationToken ct);
         Task<ServiceResult<Report[]>> GetReports(int? ReportId, string? Username,bool? FullMetadata, CancellationToken ct);
-        Task<ServiceResult<Report[]>> DeleteReports(int ReportId, string Username, ReportType Type, CancellationToken ct);
+        Task<ServiceResult<int?>> DeleteReports(int ReportId, string Username, ReportType ReportType, CancellationToken ct);
     }
     //1116197
     //
@@ -104,6 +104,9 @@ namespace LostFoundPetReporter.Services
 
                 if (!string.IsNullOrEmpty(Username))
                     query = query.Where(r => r.UserNavigation != null && r.UserNavigation.UserName == Username);
+
+                query = query.Include(r => r.MatchesReports).ThenInclude(m => m.FoundReportNavigation);
+                query = query.Include(r => r.UserNavigation);
 
                 var reports = query.ToArray();
 

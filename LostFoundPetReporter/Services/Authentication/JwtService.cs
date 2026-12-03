@@ -3,8 +3,13 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 
-namespace LostFoundPetReporter.API.Services.Authentication
+namespace LostFoundPetReporter.Services.Authentication
 {
+    public interface IJwtService
+    {
+        string CreateToken(string username, out DateTime expiresAt);
+    }
+
     public class JwtService : IJwtService
     {
         private readonly IConfiguration _configuration;

@@ -3,6 +3,7 @@ using LostFoundPetReporter.CoreDb.Models;
 using LostFoundPetReporter.Services;
 using LostFoundPetReporter.Services.API;
 using LostFoundPetReporter.Services.BackgroundServices;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using System.Collections;
 using System.Collections.ObjectModel;
@@ -18,6 +19,12 @@ namespace LostFoundPetReporter.Controllers
 {
     public record ReportDto(string UserName, ReportType Type, Coordinate? Coordinate, ICollection<string> Base64Files, IDictionary<string, string>? AnimalDescriptions);
 
+
+    [ApiController]
+    [ApiVersion("1.0")]
+    [Route("api/[controller]")]
+    [Route("api/v{version:apiVersion}/[controller]")]
+    //[Authorize]
     public class ReportController : ControllerBase
     {
         

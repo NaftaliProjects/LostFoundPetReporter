@@ -60,13 +60,27 @@ namespace LostFoundPetReporter.Services.BackgroundServices
                 if (result.Score < MinimumMatchScore)
                     continue;
 
+                Report? LostReportNavigation = null;
+                Report? FoundReportNavigation = null;
+
+                if (report.Type == ReportType.Lost)
+                {
+                    LostReportNavigation = report;
+                    FoundReportNavigation = candidateReport;
+                }
+                else
+                {
+                    LostReportNavigation = candidateReport;
+                    FoundReportNavigation = report;
+                }
+
                 LostFoundMatch match = new LostFoundMatch
                 {
                     Id = 0,
                     Score = result.Score,
                     MatchReason = result.MatchReason,
-                    ReportNavigation = report,
-                    SecondReportNavigation = candidateReport
+                    LostReportNavigation = LostReportNavigation,
+                    FoundReportNavigation = FoundReportNavigation
                 };
                 
                 report.MatchesReports.Add(match);

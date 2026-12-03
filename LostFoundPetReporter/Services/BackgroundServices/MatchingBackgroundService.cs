@@ -22,14 +22,7 @@
                     using var scope = _scopeFactory.CreateScope();
                     var matchingService = scope.ServiceProvider.GetRequiredService<IMatchingService>();
 
-                    if (task.Type == ReportType.Found)
-                    {
-                        await matchingService.TryMatchFoundReportAsync(task.ReportId, stoppingToken);
-                    }
-                    else
-                    {
-                        await matchingService.TryMatchLostReportAsync(task.ReportId, stoppingToken);
-                    }
+                    await matchingService.TryMatchReportAsync(task, stoppingToken);
                 }
                 catch (Exception ex)
                 {

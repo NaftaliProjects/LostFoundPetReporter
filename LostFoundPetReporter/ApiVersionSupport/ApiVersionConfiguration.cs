@@ -1,4 +1,4 @@
-﻿namespace LostFoundPetReporter.API.ApiVersionSupport
+﻿namespace LostFoundPetReporter.ApiVersionSupport
 {
     public static class ApiVersionConfiguration
     {

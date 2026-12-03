@@ -1,5 +1,5 @@
 ﻿using FirebaseAdmin.Messaging;
-using LostFoundPetReporter.API.Services.Authentication;
+using LostFoundPetReporter.Services.Authentication;
 using LostFoundPetReporter.Services;
 
 using Microsoft.AspNetCore.Authorization;
@@ -21,7 +21,7 @@ namespace LostFoundPetReporter.API.Controllers
     [ApiVersion("1.0")]
     [Route("api/[controller]")]
     [Route("api/v{version:apiVersion}/[controller]")]
-    [Authorize]
+    //[Authorize]
     public class UserController : ControllerBase
     {
         private IJwtService _jwtService;
@@ -59,6 +59,16 @@ namespace LostFoundPetReporter.API.Controllers
 
             if (newUserResult.Error == ServiceError.Taken)
                 return Conflict(new ProblemDetails { Title = "Email or Username already exist" });
+
+            var userDto = new UserDto(
+                req.UserName,
+                req.Name,
+                req.LastName,
+                req.Email,
+                req.Phone,
+                null
+            );
+
 
             return CreatedAtAction(nameof(GetCurrentUser), newUserResult.Value);
 

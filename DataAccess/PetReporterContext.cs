@@ -24,6 +24,7 @@ namespace LostFoundPetReporter.CoreDb
             modelBuilder.Entity<User>(entity =>
             {
                 entity.ToTable("Users");
+                entity.HasKey("UserName");
                 entity.Property(p => p.Name).HasMaxLength(100).IsRequired();
                 entity.Property(p => p.HashedPassword).HasMaxLength(256).IsRequired();
                 entity.Property(p => p.Email).HasMaxLength(256);
@@ -110,16 +111,16 @@ namespace LostFoundPetReporter.CoreDb
                 entity.ToTable("LostFoundMatches");
 
                 entity.Property(m => m.MatchReason).HasMaxLength(1000);
-                
+
 
                 entity.HasOne(m => m.FoundReportNavigation)
-                      .WithMany(r => r.MatchesReports)
-                      .HasForeignKey("FoundReportId")
-                      .IsRequired()
-                      .OnDelete(DeleteBehavior.Restrict);
+                  .WithMany() 
+                  .HasForeignKey("FoundReportId")
+                  .IsRequired()
+                  .OnDelete(DeleteBehavior.Restrict);
 
                 entity.HasOne(m => m.LostReportNavigation)
-                      .WithMany(r => r.MatchesReports)
+                      .WithMany(r => r.MatchesReports) 
                       .HasForeignKey("LostReportId")
                       .IsRequired()
                       .OnDelete(DeleteBehavior.Restrict);
@@ -158,7 +159,7 @@ namespace LostFoundPetReporter.CoreDb
         {
             var optionBuilder = new DbContextOptionsBuilder<PetReporterContext>();
             //var connectionString = @"Server=localhost\SQLEXPRESS01;Database=LFPR;Trusted_Connection=True;TrustServerCertificate=True;";
-            var connectionString = @"Server=localhost\NaftulENV;Database=LFPR;Trusted_Connection=True;TrustServerCertificate=True;";
+            var connectionString = @"Server=localhost\LFPR;Database=LFPR;Trusted_Connection=True;TrustServerCertificate=True;";
             optionBuilder.UseSqlServer(connectionString);
             return new PetReporterContext(optionBuilder.Options);
         }

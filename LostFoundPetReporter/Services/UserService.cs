@@ -1,6 +1,6 @@
 ﻿
-using LostFoundPetReporter.API.Services.Authentication;
-using LostFoundPetReporter.API.Services;
+using LostFoundPetReporter.Services.Authentication;
+using LostFoundPetReporter.Services;
 using Microsoft.AspNetCore.Identity;
 
 
@@ -74,7 +74,7 @@ namespace LostFoundPetReporter.Services
 
         public async Task<ServiceResult<User>> GetUserAsync(string username, CancellationToken ct) 
         {    
-            User? currentUser = await _db.Users.AsNoTracking()
+            User? currentUser = await _db.Users
                                 .Where(u => u.UserName == username)
                                 .FirstOrDefaultAsync(ct);
 
